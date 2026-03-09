@@ -1087,7 +1087,7 @@ function doBook(){
 }
 
 // ── GAS API エンドポイント（デプロイ後に差し替え） ──────────────
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxbBbe0NNsVK4Y3L3H2gmTslNTj4OIXI4KBRWp01jOCXVMJ4nn5zgmvHRg6QtS2PHlo/exec'; // ← デプロイ後のURLに変更
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwia1O0SY4cJQoIHzel2aV-SSWYRjKvuHKQgw5yZc6Nz7JIyVkmZ88jKM9koGEoZS7T/exec'; // ← デプロイ後のURLに変更
 
 async function sendApproval(){
   const btn = document.querySelector('.btn-submit-approval');
@@ -1109,15 +1109,13 @@ async function sendApproval(){
   try {
     const res = await fetch(GAS_URL, {
       method: 'POST',
-      redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({ action: 'create', booking: bookingData }),
     });
     const json = await res.json();
     if (!json.ok) throw new Error(json.error);
   } catch(e) {
-    console.error('GAS error:', e);
-    // GASのリダイレクトによりCORSエラーが出ても書き込みは成功している場合があるため続行
+    // CORSエラーでも書き込みは成功している場合があるため続行
+    console.warn('fetch warning:', e.message);
   }
 
   document.getElementById('pending-ref').textContent = `仮予約番号：${tmpRef}`;

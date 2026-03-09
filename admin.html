@@ -453,10 +453,10 @@ const BRANCH_LABELS = {
 };
 
 // ── GAS API エンドポイント（デプロイ後に差し替え） ──────────────
-const GAS_URL = 'https://script.google.com/macros/s/AKfycbxbBbe0NNsVK4Y3L3H2gmTslNTj4OIXI4KBRWp01jOCXVMJ4nn5zgmvHRg6QtS2PHlo/exec'; // ← デプロイ後のURLに変更
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwia1O0SY4cJQoIHzel2aV-SSWYRjKvuHKQgw5yZc6Nz7JIyVkmZ88jKM9koGEoZS7T/exec'; // ← デプロイ後のURLに変更
 
 async function getBookings() {
-  const res  = await fetch(GAS_URL, { redirect: 'follow' });
+  const res  = await fetch(GAS_URL);
   const json = await res.json();
   if (!json.ok) throw new Error(json.error);
   return json.bookings;
@@ -465,8 +465,6 @@ async function getBookings() {
 async function updateBookingStatus(tmpRef, fields) {
   const res  = await fetch(GAS_URL, {
     method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain' },
     body: JSON.stringify({ action: 'update', tmpRef, fields }),
   });
   const json = await res.json();
