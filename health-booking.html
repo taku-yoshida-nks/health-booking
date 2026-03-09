@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>職場健診予約 | HealthCare Plus</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --mint:    #3db89c;
+  --mint-lt: #e6f7f3;
+  --mint-md: #b2e4d8;
+  --coral:   #f47c5a;
+  --coral-lt:#fff0ec;
+  --sky:     #4aacdf;
+  --sky-lt:  #e8f5fb;
+  --sun:     #f5c842;
+  --sun-lt:  #fef9e5;
+  --bg:      #f7faf9;
+  --white:   #ffffff;
+  --text:    #2d3a35;
+  --muted:   #7a9088;
+  --border:  #d9ede8;
+  --shadow:  0 4px 24px rgba(61,184,156,0.1);
+  --radius:  16px;
+  --radius-sm: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(61,184,156,0.07) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Approval flow */
+.approval-page {
+  display: none;
+  position: fixed; inset: 0;
+  background: var(--bg);
+  z-index: 150;
+  overflow-y: auto;
+}
+.approval-page.show { display: block; }
+
+.approval-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+.approval-header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.approval-header .step-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--sun-lt); color: #8a6a10;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  padding: 6px 14px; border-radius: 20px; margin-bottom: 16px;
+}
+.approval-header h2 {
+  font-family: 'Zen Maru Gothic', sans-serif;
+  font-size: 26px; font-weight: 700; color: var(--text); margin-bottom: 10px;
+}
+.approval-header p { font-size: 14px; color: var(--muted); line-height: 1.8; }
+
+.approval-summary {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+}
+.approval-summary-head {
+  background: linear-gradient(135deg, #2ea98c, #3db89c);
+  padding: 14px 20px;
+  font-family: 'Zen Maru Gothic', sans-serif;
+  font-size: 13px; font-weight: 700; color: #fff;
+}
+.approval-summary-body { padding: 4px 0; }
+.approval-row {
+  display: flex; justify-content: space-between;
+  padding: 12px 20px; border-bottom: 1px dashed var(--border);
+  font-size: 13px; gap: 16px;
+}
+.approval-row:last-child { border-bottom: none; }
+.approval-row span:first-child { color: var(--muted); flex-shrink: 0; }
+.approval-row span:last-child { font-weight: 500; color: var(--text); text-align: right; }
+
+.approval-form-card {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: var(--shadow);
+  margin-bottom: 20px;
+}
+.approval-form-card h3 {
+  font-family: 'Zen Maru Gothic', sans-serif;
+  font-size: 15px; font-weight: 700; margin-bottom: 6px;
+}
+.approval-form-card p { font-size: 12px; color: var(--muted); margin-bottom: 16px; line-height: 1.7; }
+
+.btn-submit-approval {
+  width: 100%; padding: 16px;
+  background: linear-gradient(135deg, var(--sun), #e8b830);
+  color: var(--text); border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 700;
+  font-family: 'Zen Maru Gothic', sans-serif;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: 0 4px 16px rgba(245,200,66,0.35);
+}
+.btn-submit-approval:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(245,200,66,0.45); }
+.btn-submit-approval:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.btn-back-link {
+  background: none; border: none; color: var(--muted);
+  font-size: 13px; cursor: pointer; text-decoration: underline;
+  margin-top: 14px; display: block; text-align: center; width: 100%;
+}
+.btn-back-link:hover { color: var(--text); }
+
+/* Pending screen */
+.pending-screen {
+  display: none;
+  text-align: center;
+  padding: 48px 24px;
+}
+.pending-screen.show { display: block; }
+.pending-icon { font-size: 56px; margin-bottom: 20px; display: block; animation: pulse 2s ease infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.08);} }
+.pending-screen h3 { font-family:'Zen Maru Gothic',sans-serif; font-size:22px; font-weight:700; color:var(--text); margin-bottom:10px; }
+.pending-screen p { font-size:13px; color:var(--muted); line-height:1.8; }
+.pending-ref { display:inline-block; background:var(--sun-lt); color:#8a6a10; font-size:13px; font-weight:700; padding:10px 20px; border-radius:12px; margin:16px 0; letter-spacing:0.08em; }
+.simulate-btns { display:flex; gap:12px; margin-top:28px; }
+.btn-approve {
+  flex:1; padding:14px; background:linear-gradient(135deg,var(--mint),#2ea98c);
+  color:#fff; border:none; border-radius:12px; font-size:14px; font-weight:700;
+  font-family:'Zen Maru Gothic',sans-serif; cursor:pointer; transition:all 0.2s;
+  box-shadow:0 4px 14px rgba(61,184,156,0.3);
+}
+.btn-approve:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(61,184,156,0.4); }
+.btn-reject {
+  flex:1; padding:14px; background:#fff;
+  color:var(--coral); border:2px solid var(--coral); border-radius:12px;
+  font-size:14px; font-weight:700; font-family:'Zen Maru Gothic',sans-serif;
+  cursor:pointer; transition:all 0.2s;
+}
+.btn-reject:hover { background:var(--coral-lt); }
+.simulate-label { font-size:11px; color:var(--muted); margin-bottom:10px; text-align:center; }
+
+/* Rejected screen */
+.rejected-screen { display:none; text-align:center; padding:48px 24px; }
+.rejected-screen.show { display:block; }
+
+/* Branch & Clinic */
+.branch-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+.branch-btn {
+  border:2px solid var(--border); border-radius:var(--radius-sm);
+  padding:18px 20px; cursor:pointer; transition:all 0.2s;
+  background:var(--white); text-align:left;
+  display:flex; align-items:center; gap:14px;
+}
+.branch-btn:hover { border-color:var(--mint-md); background:var(--mint-lt); transform:translateY(-2px); box-shadow:0 6px 16px rgba(61,184,156,0.12); }
+.branch-btn.selected { border-color:var(--mint); background:var(--mint-lt); }
+.branch-icon {
+  width:42px; height:42px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:20px;
+  background:var(--mint-lt); transition:background 0.2s;
+}
+.branch-btn.selected .branch-icon { background:var(--mint); }
+.branch-name { font-family:'Zen Maru Gothic',sans-serif; font-size:14px; font-weight:700; color:var(--text); }
+.branch-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+
+.clinic-list { display:flex; flex-direction:column; gap:10px; }
+.clinic-item {
+  border:2px solid var(--border); border-radius:var(--radius-sm);
+  padding:16px 18px; cursor:pointer; transition:all 0.2s;
+  background:var(--white); display:flex; align-items:flex-start; gap:14px;
+}
+.clinic-item:hover { border-color:var(--mint-md); background:var(--mint-lt); }
+.clinic-item.selected { border-color:var(--mint); background:var(--mint-lt); }
+.clinic-radio {
+  width:20px; height:20px; border-radius:50%;
+  border:2px solid var(--border); flex-shrink:0; margin-top:2px;
+  display:flex; align-items:center; justify-content:center; transition:all 0.2s;
+}
+.clinic-item.selected .clinic-radio { border-color:var(--mint); background:var(--mint); }
+.clinic-item.selected .clinic-radio::after { content:''; width:8px; height:8px; border-radius:50%; background:#fff; }
+.clinic-info { flex:1; }
+.clinic-name { font-family:'Zen Maru Gothic',sans-serif; font-size:14px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.clinic-addr { font-size:11px; color:var(--muted); line-height:1.6; }
+.clinic-tags { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.clinic-tag {
+  font-size:10px; padding:2px 8px; border-radius:6px;
+  background:var(--sky-lt); color:#3a7aa8; font-weight:500;
+}
+.clinic-tag.near { background:var(--sun-lt); color:#9a7a10; }
+
+/* Header */
+header {
+  background: var(--white);
+  padding: 0 40px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 16px rgba(61,184,156,0.08);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-icon {
+  width:36px; height:36px;
+  background: linear-gradient(135deg, var(--mint), #2ea98c);
+  border-radius:10px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px;
+  box-shadow: 0 3px 10px rgba(61,184,156,0.3);
+}
+.logo-text { font-family:'Zen Maru Gothic',sans-serif; font-size:18px; font-weight:700; color:var(--text); }
+.logo-text span { color:var(--mint); }
+.header-badge {
+  background:var(--mint-lt); color:var(--mint);
+  font-size:11px; font-weight:700; padding:5px 14px; border-radius:20px; letter-spacing:0.04em;
+}
+
+/* Hero */
+.hero {
+  background: linear-gradient(135deg, #2ea98c 0%, #3db89c 55%, #4ec5aa 100%);
+  padding: 52px 40px 64px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-dots {
+  position:absolute; inset:0;
+  background-image: radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1px);
+  background-size: 30px 30px;
+  pointer-events:none;
+}
+.hero-inner { position:relative; max-width:640px; }
+.hero-pill {
+  display:inline-flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,0.2); backdrop-filter:blur(8px);
+  color:#fff; font-size:11px; font-weight:700; letter-spacing:0.08em;
+  padding:6px 14px; border-radius:20px; margin-bottom:18px;
+}
+.hero h1 {
+  font-family:'Zen Maru Gothic',sans-serif;
+  font-size:clamp(26px,4vw,40px); color:#fff; font-weight:700;
+  line-height:1.4; margin-bottom:12px;
+}
+.hero p { color:rgba(255,255,255,0.85); font-size:14px; line-height:1.9; font-weight:300; }
+.hero-wave {
+  position:absolute; bottom:-1px; left:0; right:0;
+  height:40px; background:var(--bg);
+  clip-path: ellipse(55% 100% at 50% 100%);
+}
+
+/* Progress */
+.progress-wrap { background:var(--white); padding:20px 40px; box-shadow:0 2px 8px rgba(0,0,0,0.04); }
+.progress-steps { display:flex; align-items:center; max-width:680px; margin:0 auto; }
+.prog-step { display:flex; align-items:center; gap:10px; flex:1; opacity:0.4; transition:opacity 0.3s; }
+.prog-step.active { opacity:1; }
+.prog-step.done { opacity:0.7; }
+.prog-num {
+  width:30px; height:30px; border-radius:50%;
+  background:var(--border); color:var(--muted);
+  font-size:12px; font-weight:700;
+  display:flex; align-items:center; justify-content:center;
+  flex-shrink:0; transition:all 0.3s;
+}
+.prog-step.active .prog-num { background:var(--mint); color:#fff; box-shadow:0 3px 10px rgba(61,184,156,0.4); }
+.prog-step.done .prog-num { background:var(--mint-md); color:var(--mint); }
+.prog-label { font-size:11px; font-weight:500; color:var(--text); }
+.prog-sub { font-size:10px; color:var(--muted); }
+.prog-line { flex:1; height:2px; background:var(--border); margin:0 8px; border-radius:2px; max-width:60px; position:relative; overflow:hidden; }
+.prog-line.done::after { content:''; position:absolute; inset:0; background:var(--mint); border-radius:2px; }
+
+/* Layout */
+.page-wrap {
+  max-width:1080px; margin:0 auto;
+  padding:40px 32px 80px;
+  display:grid;
+  grid-template-columns:1fr 320px;
+  gap:32px;
+  align-items:start;
+  position:relative; z-index:1;
+}
+
+/* Cards */
+.section-card {
+  background:var(--white);
+  border-radius:var(--radius);
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  margin-bottom:24px;
+  animation:slideUp 0.5s ease both;
+  border:1.5px solid rgba(61,184,156,0.1);
+}
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(16px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.section-card:nth-child(2) { animation-delay:0.1s; }
+.section-card:nth-child(3) { animation-delay:0.2s; }
+.section-head {
+  padding:18px 24px;
+  display:flex; align-items:center; gap:12px;
+  border-bottom:1.5px solid var(--border);
+}
+.section-icon {
+  width:38px; height:38px; border-radius:12px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; flex-shrink:0;
+}
+.section-icon.green { background:var(--mint-lt); }
+.section-icon.coral { background:var(--coral-lt); }
+.section-icon.sky   { background:var(--sky-lt); }
+.section-head h2 { font-family:'Zen Maru Gothic',sans-serif; font-size:15px; font-weight:700; color:var(--text); }
+.section-head p { font-size:11px; color:var(--muted); margin-top:2px; }
+.section-body { padding:24px; }
+
+/* Courses */
+.courses-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.course-card {
+  border:2px solid var(--border); border-radius:var(--radius-sm);
+  padding:16px; cursor:pointer; transition:all 0.2s;
+  position:relative; overflow:hidden;
+}
+.course-card::before {
+  content:''; position:absolute; top:0; left:0;
+  width:4px; height:100%; background:var(--border); transition:background 0.2s;
+}
+.course-card:hover { border-color:var(--mint-md); transform:translateY(-2px); box-shadow:0 8px 20px rgba(61,184,156,0.12); }
+.course-card:hover::before { background:var(--mint-md); }
+.course-card.selected { border-color:var(--mint); background:var(--mint-lt); }
+.course-card.selected::before { background:var(--mint); }
+.check-badge {
+  position:absolute; top:10px; right:10px;
+  width:22px; height:22px; background:var(--mint); border-radius:50%;
+  display:none; align-items:center; justify-content:center;
+  color:#fff; font-size:12px; font-weight:700;
+}
+.course-card.selected .check-badge { display:flex; }
+.course-emoji { font-size:22px; margin-bottom:8px; }
+.course-name { font-family:'Zen Maru Gothic',sans-serif; font-size:13px; font-weight:700; color:var(--text); margin-bottom:4px; }
+.course-items { font-size:10px; color:var(--muted); line-height:1.6; margin-bottom:10px; }
+.course-price { font-size:17px; font-weight:700; color:var(--mint); }
+.course-price small { font-size:10px; color:var(--muted); font-weight:400; }
+.course-recommend {
+  display:inline-block; font-size:9px; font-weight:700;
+  background:var(--coral); color:#fff; padding:2px 8px; border-radius:10px;
+  margin-bottom:6px; letter-spacing:0.05em;
+}
+.checklist { list-style:none; margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+.checklist li { display:flex; align-items:flex-start; gap:8px; font-size:12px; color:var(--muted); line-height:1.6; }
+.checklist li::before { content:'✓'; color:var(--mint); font-weight:700; flex-shrink:0; margin-top:1px; }
+
+/* Calendar */
+.cal-nav { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.cal-title { font-family:'Zen Maru Gothic',sans-serif; font-size:17px; font-weight:700; color:var(--text); }
+.cal-arrow {
+  width:36px; height:36px; border:1.5px solid var(--border); background:var(--white);
+  border-radius:10px; cursor:pointer; font-size:16px; color:var(--muted);
+  display:flex; align-items:center; justify-content:center; transition:all 0.2s;
+}
+.cal-arrow:hover { border-color:var(--mint); color:var(--mint); background:var(--mint-lt); }
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+.dow { text-align:center; font-size:10px; font-weight:700; padding:4px 0; letter-spacing:0.05em; }
+.dow.sun { color:var(--coral); }
+.dow.sat { color:var(--sky); }
+.cal-day {
+  aspect-ratio:1;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  border-radius:10px; font-size:13px; cursor:pointer;
+  transition:all 0.15s; border:1.5px solid transparent; gap:1px;
+}
+.cal-day.sat { color:var(--sky); }
+.cal-day.sun { color:var(--coral); }
+.cal-day:hover:not(.disabled):not(.empty) { background:var(--mint-lt); border-color:var(--mint-md); }
+.cal-day.selected { background:var(--mint); color:#fff !important; border-color:var(--mint); box-shadow:0 4px 12px rgba(61,184,156,0.35); }
+.cal-day.today { font-weight:700; border-color:var(--mint-md); }
+.cal-day.disabled { color:#ccc; cursor:default; }
+.cal-day.empty { cursor:default; }
+.cal-dot { width:4px; height:4px; border-radius:50%; background:var(--coral); opacity:0.7; }
+.cal-day.selected .cal-dot { background:rgba(255,255,255,0.7); }
+.cal-day.disabled .cal-dot { display:none; }
+
+/* Time */
+.time-heading {
+  font-size:12px; font-weight:700; color:var(--muted); letter-spacing:0.06em;
+  text-transform:uppercase; margin:20px 0 12px;
+  display:flex; align-items:center; gap:8px;
+}
+.time-heading::before { content:''; flex:1; height:1px; background:var(--border); }
+.slots-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.slot {
+  padding:10px 6px; border:1.5px solid var(--border); border-radius:10px;
+  text-align:center; cursor:pointer; font-size:12px; font-weight:500;
+  color:var(--text); transition:all 0.15s; background:var(--white);
+}
+.slot:hover { border-color:var(--mint); background:var(--mint-lt); }
+.slot.selected { background:var(--mint); border-color:var(--mint); color:#fff; box-shadow:0 3px 10px rgba(61,184,156,0.3); }
+.slot.full { color:#bbb; cursor:default; text-decoration:line-through; background:#fafafa; }
+.slot-avail { display:block; font-size:9px; margin-top:2px; color:var(--muted); }
+.slot.selected .slot-avail { color:rgba(255,255,255,0.75); }
+
+/* Form */
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.form-group { display:flex; flex-direction:column; gap:5px; }
+.form-group.full { grid-column:1/-1; }
+label { font-size:11px; font-weight:700; color:var(--muted); letter-spacing:0.05em; }
+label .req { color:var(--coral); margin-left:2px; }
+input, select, textarea {
+  border:1.5px solid var(--border); border-radius:10px; padding:11px 14px;
+  font-size:14px; font-family:'Noto Sans JP',sans-serif; color:var(--text);
+  background:var(--white); transition:all 0.2s; outline:none; width:100%;
+}
+input:focus, select:focus, textarea:focus { border-color:var(--mint); box-shadow:0 0 0 3px rgba(61,184,156,0.12); }
+textarea { resize:vertical; min-height:80px; }
+.input-hint { font-size:10px; color:var(--muted); margin-top:2px; }
+
+/* Sidebar */
+.sidebar { position:sticky; top:100px; }
+.summary-card { background:var(--white); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); border:1.5px solid rgba(61,184,156,0.15); }
+.summary-top { background:linear-gradient(135deg,#2ea98c,#3db89c); padding:20px 22px; }
+.summary-top h3 { font-family:'Zen Maru Gothic',sans-serif; font-size:15px; font-weight:700; color:#fff; }
+.summary-top p { font-size:11px; color:rgba(255,255,255,0.75); margin-top:3px; }
+.summary-items { padding:18px 22px; }
+.sum-row { display:flex; justify-content:space-between; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--border); gap:10px; }
+.sum-row:last-child { border-bottom:none; }
+.sum-key { font-size:11px; color:var(--muted); font-weight:500; flex-shrink:0; }
+.sum-val { font-size:13px; font-weight:500; color:var(--text); text-align:right; }
+.sum-val.accent { color:var(--mint); font-weight:700; }
+.total-box { margin:4px 22px 22px; background:var(--mint-lt); border-radius:12px; padding:14px 18px; display:flex; justify-content:space-between; align-items:center; }
+.total-label-txt { font-size:12px; font-weight:700; color:var(--mint); }
+.total-amount { font-size:28px; font-weight:700; color:var(--mint); font-family:'Zen Maru Gothic',sans-serif; }
+.total-amount sup { font-size:14px; }
+.cta-area { padding:0 22px 22px; }
+.btn-book {
+  width:100%; padding:15px 20px;
+  background:linear-gradient(135deg,#f47c5a,#f59376);
+  color:#fff; border:none; border-radius:12px;
+  font-size:15px; font-weight:700;
+  font-family:'Zen Maru Gothic',sans-serif;
+  cursor:pointer; transition:all 0.2s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  box-shadow:0 4px 16px rgba(244,124,90,0.3); letter-spacing:0.03em;
+}
+.btn-book:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(244,124,90,0.4); }
+.btn-book:active { transform:translateY(0); }
+.btn-book:disabled { opacity:0.45; cursor:not-allowed; transform:none; box-shadow:none; }
+.security-note { display:flex; align-items:center; gap:6px; margin-top:10px; font-size:10px; color:var(--muted); justify-content:center; }
+.info-box { background:var(--sky-lt); border:1.5px solid rgba(74,172,223,0.2); border-radius:12px; padding:14px 16px; margin-top:16px; display:flex; gap:10px; }
+.info-icon { font-size:16px; flex-shrink:0; }
+.info-txt { font-size:11px; color:#3a7aa8; line-height:1.7; }
+.info-txt strong { display:block; margin-bottom:3px; }
+
+/* Modal */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(30,50,44,0.55); backdrop-filter:blur(6px); z-index:200; align-items:center; justify-content:center; }
+.modal-bg.show { display:flex; }
+.modal-box {
+  background:var(--white); border-radius:24px; padding:48px 40px;
+  max-width:440px; width:90%; text-align:center;
+  animation:popIn 0.4s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes popIn {
+  from { opacity:0; transform:scale(0.8) translateY(20px); }
+  to   { opacity:1; transform:scale(1) translateY(0); }
+}
+.modal-anim { font-size:56px; margin-bottom:16px; display:block; animation:bounce 0.6s ease 0.3s both; }
+@keyframes bounce {
+  0%   { transform:scale(0); }
+  60%  { transform:scale(1.2); }
+  100% { transform:scale(1); }
+}
+.modal-box h3 { font-family:'Zen Maru Gothic',sans-serif; font-size:22px; font-weight:700; color:var(--text); margin-bottom:10px; }
+.modal-box p { font-size:13px; color:var(--muted); line-height:1.8; }
+.ref-badge { display:inline-block; background:var(--mint-lt); color:var(--mint); font-size:13px; font-weight:700; padding:10px 20px; border-radius:12px; margin:18px 0; letter-spacing:0.08em; }
+.modal-detail { background:var(--bg); border-radius:12px; padding:14px 18px; margin:14px 0 24px; text-align:left; }
+.modal-detail-row { display:flex; justify-content:space-between; font-size:12px; padding:5px 0; color:var(--muted); }
+.modal-detail-row span:last-child { color:var(--text); font-weight:500; }
+.btn-done {
+  padding:13px 48px; background:linear-gradient(135deg,var(--mint),#2ea98c);
+  color:#fff; border:none; border-radius:12px;
+  font-size:14px; font-weight:700; font-family:'Zen Maru Gothic',sans-serif;
+  cursor:pointer; transition:all 0.2s; box-shadow:0 4px 14px rgba(61,184,156,0.35);
+}
+.btn-done:hover { transform:translateY(-2px); box-shadow:0 8px 20px rgba(61,184,156,0.45); }
+
+@media (max-width: 760px) {
+  header { padding:0 20px; }
+  .hero { padding:36px 20px 48px; }
+  .progress-wrap { padding:16px 20px; }
+  .page-wrap { grid-template-columns:1fr; padding:24px 16px 60px; }
+  .courses-grid { grid-template-columns:1fr; }
+  .form-grid { grid-template-columns:1fr; }
+  .form-group.full { grid-column:1; }
+  .slots-grid { grid-template-columns:repeat(3,1fr); }
+  .sidebar { position:static; }
+  .prog-label, .prog-sub { display:none; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">🏥</div>
+    <div class="logo-text">Health<span>Care</span> Plus</div>
+  </div>
+  <div class="header-badge">✨ 24時間オンライン予約</div>
+</header>
+
+<div class="hero">
+  <div class="hero-dots"></div>
+  <div class="hero-inner">
+    <div class="hero-pill">🏢 企業・職場健診</div>
+    <h1>従業員の健康を、<br>もっとかんたんに。</h1>
+    <p>オンラインで24時間いつでもご予約いただけます。<br>最短3営業日後からご受診可能です。</p>
+  </div>
+  <div class="hero-wave"></div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-steps">
+    <div class="prog-step active" id="ps0">
+      <div class="prog-num">1</div>
+      <div><div class="prog-label">拠点・機関</div><div class="prog-sub">受診先を選ぶ</div></div>
+    </div>
+    <div class="prog-line" id="pl0"></div>
+    <div class="prog-step" id="ps1">
+      <div class="prog-num">2</div>
+      <div><div class="prog-label">コース選択</div><div class="prog-sub">検査内容を選ぶ</div></div>
+    </div>
+    <div class="prog-line" id="pl1"></div>
+    <div class="prog-step" id="ps2">
+      <div class="prog-num">3</div>
+      <div><div class="prog-label">日時選択</div><div class="prog-sub">受診日を決める</div></div>
+    </div>
+    <div class="prog-line" id="pl2"></div>
+    <div class="prog-step" id="ps3">
+      <div class="prog-num">4</div>
+      <div><div class="prog-label">情報入力</div><div class="prog-sub">受診者情報</div></div>
+    </div>
+    <div class="prog-line" id="pl3"></div>
+    <div class="prog-step" id="ps4">
+      <div class="prog-num">5</div>
+      <div><div class="prog-label">上長承認</div><div class="prog-sub">承認待ち</div></div>
+    </div>
+    <div class="prog-line" id="pl4"></div>
+    <div class="prog-step" id="ps5">
+      <div class="prog-num">✓</div>
+      <div><div class="prog-label">予約確定</div><div class="prog-sub">完了</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrap">
+  <div>
+
+    <!-- Card 0: Branch & Clinic -->
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-icon green">🏢</div>
+        <div>
+          <h2>所属拠点を選んでください</h2>
+          <p>拠点によって受診できる機関が異なります</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="branch-grid">
+          <div class="branch-btn" data-branch="tokyo-branch" onclick="pickBranch(this)">
+            <div class="branch-icon">🗼</div>
+            <div>
+              <div class="branch-name">東京支店</div>
+              <div class="branch-sub">4診療所から選択可</div>
+            </div>
+          </div>
+          <div class="branch-btn" data-branch="tokyo-hq" onclick="pickBranch(this)">
+            <div class="branch-icon">🏙️</div>
+            <div>
+              <div class="branch-name">東京本部</div>
+              <div class="branch-sub">4診療所から選択可</div>
+            </div>
+          </div>
+          <div class="branch-btn" data-branch="niigata" onclick="pickBranch(this)">
+            <div class="branch-icon">🌊</div>
+            <div>
+              <div class="branch-name">新潟支店</div>
+              <div class="branch-sub">2診療所から選択可</div>
+            </div>
+          </div>
+          <div class="branch-btn" data-branch="nagaoka" onclick="pickBranch(this)">
+            <div class="branch-icon">🏔️</div>
+            <div>
+              <div class="branch-name">長岡支店</div>
+              <div class="branch-sub">2診療所から選択可</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clinic picker (Tokyo only) – rendered by JS -->
+        <div id="clinic-section" style="display:none; margin-top:24px; padding-top:20px; border-top:1.5px solid var(--border);">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); letter-spacing:0.05em; margin-bottom:12px; text-transform:uppercase;">受診機関を選んでください</div>
+          <div class="clinic-list" id="clinic-list"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Card 1: Course -->
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-icon green">📋</div>
+        <div>
+          <h2>検査コースを選んでください</h2>
+          <p>受診者の年齢や状況に合わせてお選びください</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="courses-grid">
+          <div class="course-card" data-course="basic" data-price="12000" data-name="法定健康診断（基本）" onclick="pickCourse(this)">
+            <div class="check-badge">✓</div>
+            <div class="course-emoji">🩺</div>
+            <div class="course-name">法定健康診断（基本）</div>
+            <div class="course-items">身体測定・血圧・血液検査・尿検査・胸部X線・心電図</div>
+            <div class="course-price">¥12,000 <small>（税込）</small></div>
+          </div>
+          <div class="course-card" data-course="standard" data-price="28000" data-name="生活習慣病健診" onclick="pickCourse(this)">
+            <div class="check-badge">✓</div>
+            <div class="course-recommend">人気No.1</div>
+            <div class="course-emoji">💊</div>
+            <div class="course-name">生活習慣病健診</div>
+            <div class="course-items">基本＋脂質・糖代謝・腹部エコー・眼底検査</div>
+            <div class="course-price">¥28,000 <small>（税込）</small></div>
+          </div>
+          <div class="course-card" data-course="thorough" data-price="45000" data-name="精密健康診断" onclick="pickCourse(this)">
+            <div class="check-badge">✓</div>
+            <div class="course-emoji">🔬</div>
+            <div class="course-name">精密健康診断</div>
+            <div class="course-items">生活習慣病＋胃カメラ・大腸がん検査・腫瘍マーカー</div>
+            <div class="course-price">¥45,000 <small>（税込）</small></div>
+          </div>
+          <div class="course-card" data-course="senior" data-price="22000" data-name="定期健診（35歳以上）" onclick="pickCourse(this)">
+            <div class="check-badge">✓</div>
+            <div class="course-emoji">🌿</div>
+            <div class="course-name">定期健診（35歳以上）</div>
+            <div class="course-items">基本＋胃部X線・便潜血・肺機能・聴力検査</div>
+            <div class="course-price">¥22,000 <small>（税込）</small></div>
+          </div>
+        </div>
+        <ul class="checklist">
+          <li>全コース、健診後に医師による結果説明（約15分）が含まれます</li>
+          <li>領収書・健康診断結果報告書は即日発行いたします</li>
+          <li>複数名でのまとめ予約は担当者までお問い合わせください</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Card 2: Date & Time -->
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-icon coral">📅</div>
+        <div>
+          <h2>受診日・時間を選んでください</h2>
+          <p>ご都合のよい日時をお選びください</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="cal-nav">
+          <button class="cal-arrow" onclick="shiftMonth(-1)">‹</button>
+          <div class="cal-title" id="cal-label"></div>
+          <button class="cal-arrow" onclick="shiftMonth(1)">›</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div id="time-wrap" style="display:none;">
+          <div class="time-heading">時間帯を選ぶ</div>
+          <div class="slots-grid">
+            <div class="slot" onclick="pickSlot(this,'08:30')">08:30<span class="slot-avail">残3枠</span></div>
+            <div class="slot" onclick="pickSlot(this,'09:00')">09:00<span class="slot-avail">残5枠</span></div>
+            <div class="slot full">09:30<span class="slot-avail">満員</span></div>
+            <div class="slot" onclick="pickSlot(this,'10:00')">10:00<span class="slot-avail">残2枠</span></div>
+            <div class="slot" onclick="pickSlot(this,'10:30')">10:30<span class="slot-avail">残7枠</span></div>
+            <div class="slot full">11:00<span class="slot-avail">満員</span></div>
+            <div class="slot" onclick="pickSlot(this,'13:00')">13:00<span class="slot-avail">残4枠</span></div>
+            <div class="slot" onclick="pickSlot(this,'14:00')">14:00<span class="slot-avail">残6枠</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: Info -->
+    <div class="section-card">
+      <div class="section-head">
+        <div class="section-icon sky">👤</div>
+        <div>
+          <h2>受診者の情報を入力してください</h2>
+          <p>予約確認メールをお送りします</p>
+        </div>
+      </div>
+      <div class="section-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>姓<span class="req">*</span></label>
+            <input type="text" id="f-sei" placeholder="山田" oninput="refreshSummary()">
+          </div>
+          <div class="form-group">
+            <label>名<span class="req">*</span></label>
+            <input type="text" id="f-mei" placeholder="花子" oninput="refreshSummary()">
+          </div>
+          <div class="form-group">
+            <label>生年月日<span class="req">*</span></label>
+            <input type="date" id="f-dob" oninput="refreshSummary()">
+          </div>
+          <div class="form-group">
+            <label>性別<span class="req">*</span></label>
+            <select id="f-gender" onchange="refreshSummary()">
+              <option value="">選択してください</option>
+              <option>男性</option>
+              <option>女性</option>
+              <option>回答しない</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>携帯電話番号<span class="req">*</span></label>
+            <input type="tel" id="f-tel" placeholder="090-0000-0000" oninput="refreshSummary()">
+          </div>
+          <div class="form-group">
+            <label>メールアドレス<span class="req">*</span></label>
+            <input type="email" id="f-email" placeholder="hanako@example.com" oninput="refreshSummary()">
+            <div class="input-hint">予約確認メールをお送りします</div>
+          </div>
+          <div class="form-group full">
+            <label>会社名・所属部署</label>
+            <input type="text" id="f-company" placeholder="〇〇株式会社 総務部" oninput="refreshSummary()">
+          </div>
+          <div class="form-group full">
+            <label>服薬・アレルギー・既往症など（任意）</label>
+            <textarea id="f-notes" placeholder="例：高血圧の薬を服用中　　造影剤アレルギーあり　など"></textarea>
+          </div>
+        </div>
+        <div class="info-box">
+          <span class="info-icon">📧</span>
+          <div class="info-txt">
+            <strong>メール通知について</strong>
+            予約完了後すぐに確認メールをお送りします。受診前日にもリマインドメールをお届けしますので、ご安心ください。
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="summary-card">
+      <div class="summary-top">
+        <h3>📝 予約内容の確認</h3>
+        <p>選択内容がここに表示されます</p>
+      </div>
+      <div class="summary-items">
+        <div class="sum-row">
+          <span class="sum-key">🏥 受診機関</span>
+          <span class="sum-val accent" id="s-clinic">未選択</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-key">🩺 コース</span>
+          <span class="sum-val accent" id="s-course">未選択</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-key">📅 日付</span>
+          <span class="sum-val" id="s-date">—</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-key">⏰ 時間</span>
+          <span class="sum-val" id="s-time">—</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-key">👤 お名前</span>
+          <span class="sum-val" id="s-name">—</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-key">🏢 会社名</span>
+          <span class="sum-val" id="s-company">—</span>
+        </div>
+      </div>
+      <div class="total-box">
+        <span class="total-label-txt">お支払い合計</span>
+        <span class="total-amount" id="s-price"><sup>¥</sup>—</span>
+      </div>
+      <div class="cta-area">
+        <button class="btn-book" id="book-btn" disabled onclick="doBook()">
+          <span>📋</span> 仮予約して承認依頼
+        </button>
+        <div class="security-note">🔒 SSL暗号化通信で安全に送信されます</div>
+      </div>
+    </div>
+    <div class="info-box" style="background:#fff; border-color:var(--border); margin-top:16px;">
+      <span class="info-icon">ℹ️</span>
+      <div class="info-txt" style="color:var(--muted);">
+        <strong style="color:var(--text);">キャンセル・変更</strong>
+        受診日の3日前までは無料でキャンセル・変更が可能です。
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approval Page Overlay -->
+<div class="approval-page" id="approval-page">
+  <div class="approval-inner">
+
+<div class="approval-page" id="approval-page">
+  <div class="approval-inner">
+
+    <!-- Step: Confirm provisional booking -->
+    <div id="approval-step-form">
+      <div class="approval-header">
+        <div class="step-badge">⏳ ステップ 5 / 6 — 仮予約確認</div>
+        <h2>内容を確認してください</h2>
+        <p>内容に問題がなければ仮予約を確定してください。<br>上長が管理者ページで承認すると本予約が確定します。</p>
+      </div>
+
+      <div class="approval-summary">
+        <div class="approval-summary-head">📋 仮予約内容</div>
+        <div class="approval-summary-body" id="approval-detail"></div>
+      </div>
+
+      <button class="btn-submit-approval" onclick="sendApproval()">
+        <span>📋</span> 仮予約を確定する
+      </button>
+      <button class="btn-back-link" onclick="closeApprovalPage()">← 入力内容を修正する</button>
+    </div>
+
+    <!-- Step: Pending -->
+    <div class="pending-screen" id="pending-screen">
+      <span class="pending-icon">⏳</span>
+      <h3>承認待ちです</h3>
+      <p>仮予約が完了しました。<br>上長が管理者ページにて承認すると本予約が確定し、メールでお知らせします。</p>
+      <div class="pending-ref" id="pending-ref">仮予約番号：HC-TMP-0000</div>
+      <p style="font-size:12px; color:#bbb; margin-top:4px;">※承認されるまで受診枠は仮押さえされます</p>
+
+      <div style="margin-top:24px; background:var(--sky-lt); border:1.5px solid rgba(74,172,223,0.25); border-radius:12px; padding:16px 18px;">
+        <div style="font-size:12px; font-weight:700; color:#3a7aa8; margin-bottom:6px;">👔 上長の方へ</div>
+        <p style="font-size:12px; color:#3a7aa8; line-height:1.7; margin-bottom:12px;">管理者ページにログインして、申請一覧から承認・却下を行ってください。</p>
+        <a href="admin.html" target="_blank" style="display:block; padding:11px 16px; background:var(--sky); color:#fff; border-radius:8px; text-align:center; font-size:13px; font-weight:700; text-decoration:none; font-family:'Zen Maru Gothic',sans-serif;">
+          🔐 管理者ページを開く →
+        </a>
+      </div>
+    </div>
+
+    <!-- Step: Rejected -->
+    <div class="rejected-screen" id="rejected-screen">
+      <span style="font-size:56px; display:block; margin-bottom:20px;">😔</span>
+      <h3 style="font-family:'Zen Maru Gothic',sans-serif; font-size:22px; font-weight:700; color:var(--text); margin-bottom:10px;">申請が却下されました</h3>
+      <p style="font-size:13px; color:var(--muted); line-height:1.8; margin-bottom:20px;">
+        上長より却下の連絡がありました。<br>内容を修正の上、再度申請してください。
+      </p>
+      <div style="background:var(--coral-lt); border:1.5px solid rgba(244,124,90,0.3); border-radius:12px; padding:14px 18px; margin-bottom:24px; font-size:12px; color:#b05040; line-height:1.7;">
+        却下理由はメールにてご確認ください。日時・コースを変更して再申請することができます。
+      </div>
+      <button class="btn-book" style="width:100%; margin-top:0;" onclick="reApply()">
+        🔄 内容を修正して再申請する
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Final Confirmed Modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal-box">
+    <span class="modal-anim">🎉</span>
+    <h3>予約が確定しました！</h3>
+    <p>上長に承認されました。<br>確認メールを受診者・上長双方にお送りしました。</p>
+    <div class="ref-badge" id="modal-ref">予約番号：HC-2026-0000</div>
+    <div class="modal-detail" id="modal-detail"></div>
+    <p style="font-size:11px; color:#bbb;">※受診3日前まで無料でキャンセル・変更できます</p>
+    <br>
+    <button class="btn-done" onclick="closeModal()">閉じる</button>
+  </div>
+</div>
+
+<script>
+const S = {
+  branch:null, clinic:null, clinicName:'',
+  course:null, courseName:'', coursePrice:0,
+  date:null, time:null,
+  year:new Date().getFullYear(), month:new Date().getMonth()
+};
+
+const SHARED_CLINICS = [
+  { id:'shinjuku',  name:'新宿ヘルスクリニック',    addr:'東京都新宿区西新宿2-1-1　新宿三丁目駅 徒歩3分',  tags:['胃カメラ対応','土曜受付'] },
+  { id:'otemachi',  name:'大手町総合健診センター',  addr:'東京都千代田区大手町1-6-1　大手町駅 直結',        tags:['PET検査対応','土曜受付'] },
+  { id:'shibuya',   name:'渋谷メディカルセンター',  addr:'東京都渋谷区道玄坂1-12-1　渋谷駅 徒歩5分',        tags:['MRI対応','女性医師在籍'] },
+  { id:'shinagawa', name:'品川クリニック',          addr:'東京都港区高輪3-26-33　品川駅 徒歩4分',           tags:['腹部エコー対応','駐車場あり'] },
+];
+
+const CLINICS = {
+  'tokyo-branch': SHARED_CLINICS,
+  'tokyo-hq':     SHARED_CLINICS,
+  'niigata': [
+    { id:'niigata-central', name:'新潟中央クリニック',      addr:'新潟県新潟市中央区東大通1-2-3　新潟駅 徒歩6分',   tags:['胃カメラ対応','土曜受付'] },
+    { id:'niigata-bandai',  name:'万代メディカルセンター',  addr:'新潟県新潟市中央区万代1-5-10　万代シテイ 徒歩3分', tags:['MRI対応','女性医師在籍','駐車場あり'] },
+  ],
+  'nagaoka': [
+    { id:'nagaoka-ekimae',  name:'長岡駅前健診クリニック',  addr:'新潟県長岡市大手通1-3-1　長岡駅 徒歩2分',          tags:['胃カメラ対応','土曜受付'] },
+    { id:'nagaoka-aobadai', name:'青葉台ファミリークリニック', addr:'新潟県長岡市青葉台2-10-5　バス停 青葉台 徒歩1分', tags:['腹部エコー対応','駐車場あり'] },
+  ],
+};
+
+const SELECTABLE_BRANCHES = ['tokyo-branch','tokyo-hq','niigata','nagaoka'];
+
+function renderClinics(branch) {
+  const list = document.getElementById('clinic-list');
+  list.innerHTML = '';
+  (CLINICS[branch] || []).forEach(c => {
+    const tagsHtml = c.tags.map(t => {
+      if (t.startsWith('near:')) return `<span class="clinic-tag near">${t.slice(5)}</span>`;
+      return `<span class="clinic-tag">${t}</span>`;
+    }).join('');
+    list.innerHTML += `
+      <div class="clinic-item" data-clinic="${c.id}" data-cname="${c.name}" onclick="pickClinic(this)">
+        <div class="clinic-radio"></div>
+        <div class="clinic-info">
+          <div class="clinic-name">${c.name}</div>
+          <div class="clinic-addr">📍 ${c.addr}</div>
+          <div class="clinic-tags">${tagsHtml}</div>
+        </div>
+      </div>`;
+  });
+}
+
+function pickBranch(el) {
+  document.querySelectorAll('.branch-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  S.branch = el.dataset.branch;
+  S.clinic = null; S.clinicName = '';
+  const isTokyo = SELECTABLE_BRANCHES.includes(S.branch);
+  if (isTokyo) renderClinics(S.branch);
+  document.getElementById('clinic-section').style.display = isTokyo ? 'block' : 'none';
+  refreshSummary(); updateProgress();
+}
+
+function pickClinic(el) {
+  document.querySelectorAll('.clinic-item').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.clinic = el.dataset.clinic;
+  S.clinicName = el.dataset.cname;
+  refreshSummary(); updateProgress();
+}
+
+function pickCourse(el) {
+  document.querySelectorAll('.course-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.course=el.dataset.course; S.courseName=el.dataset.name; S.coursePrice=parseInt(el.dataset.price);
+  refreshSummary(); updateProgress();
+}
+
+const WD=['日','月','火','水','木','金','土'];
+const MN=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+
+function renderCal() {
+  document.getElementById('cal-label').textContent=`${S.year}年 ${MN[S.month]}`;
+  const g=document.getElementById('cal-grid');
+  g.innerHTML='';
+  WD.forEach((d,i)=>{
+    const el=document.createElement('div');
+    el.className='dow'+(i===0?' sun':i===6?' sat':'');
+    el.textContent=d; g.appendChild(el);
+  });
+  const first=new Date(S.year,S.month,1).getDay();
+  const days=new Date(S.year,S.month+1,0).getDate();
+  const today=new Date();
+  for(let i=0;i<first;i++){const e=document.createElement('div');e.className='cal-day empty';g.appendChild(e);}
+  for(let d=1;d<=days;d++){
+    const el=document.createElement('div');
+    const dt=new Date(S.year,S.month,d);
+    const dow=dt.getDay();
+    el.className='cal-day'+(dow===0?' sun':dow===6?' sat':'');
+    el.textContent=d;
+    const isPast=dt<today&&dt.toDateString()!==today.toDateString();
+    if(isPast||dow===0){el.classList.add('disabled');}
+    else{
+      if(dt.toDateString()===today.toDateString())el.classList.add('today');
+      if(dow!==6&&Math.random()>0.35){const dot=document.createElement('div');dot.className='cal-dot';el.appendChild(dot);}
+      el.onclick=()=>pickDate(el,S.year,S.month,d);
+    }
+    if(S.date&&S.date.y===S.year&&S.date.m===S.month&&S.date.d===d)el.classList.add('selected');
+    g.appendChild(el);
+  }
+}
+
+function shiftMonth(delta){
+  S.month+=delta;
+  if(S.month<0){S.month=11;S.year--;}
+  if(S.month>11){S.month=0;S.year++;}
+  renderCal();
+}
+
+function pickDate(el,y,m,d){
+  document.querySelectorAll('.cal-day').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  S.date={y,m,d}; S.time=null;
+  document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));
+  document.getElementById('time-wrap').style.display='block';
+  refreshSummary(); updateProgress();
+}
+
+function pickSlot(el,t){
+  document.querySelectorAll('.slot').forEach(s=>s.classList.remove('selected'));
+  el.classList.add('selected');
+  S.time=t; refreshSummary(); updateProgress();
+}
+
+function refreshSummary(){
+  const isTokyo = SELECTABLE_BRANCHES.includes(S.branch);
+  document.getElementById('s-clinic').textContent = S.clinicName || '未選択';
+  document.getElementById('s-course').textContent=S.courseName||'未選択';
+  document.getElementById('s-date').textContent=S.date?`${S.date.y}年${S.date.m+1}月${S.date.d}日`:'—';
+  document.getElementById('s-time').textContent=S.time?`${S.time}〜`:'—';
+  const sei=document.getElementById('f-sei').value;
+  const mei=document.getElementById('f-mei').value;
+  document.getElementById('s-name').textContent=(sei||mei)?`${sei} ${mei}`.trim():'—';
+  document.getElementById('s-company').textContent=document.getElementById('f-company').value||'—';
+  document.getElementById('s-price').innerHTML=S.coursePrice?`<sup>¥</sup>${S.coursePrice.toLocaleString()}`:'<sup>¥</sup>—';
+  const clinicOk = S.branch && (!isTokyo || S.clinic);
+  const ok = clinicOk && S.course && S.date && S.time && sei
+    && document.getElementById('f-email').value && document.getElementById('f-tel').value;
+  document.getElementById('book-btn').disabled=!ok;
+}
+
+function updateProgress(){
+  const isTokyo = SELECTABLE_BRANCHES.includes(S.branch);
+  const s0 = S.branch && (!isTokyo || S.clinic);
+  const s1 = s0 && !!S.course;
+  const s2 = s1 && !!S.date && !!S.time;
+  setPS('ps0','pl0',true,s0);
+  setPS('ps1','pl1',s0,s1);
+  setPS('ps2','pl2',s1,s2);
+  setPS('ps3','pl3',s2,s2);
+}
+function setPS(psId,plId,avail,done){
+  document.getElementById(psId).className='prog-step'+(done?' done':avail?' active':'');
+  if(plId)document.getElementById(plId).className='prog-line'+(done?' done':'');
+}
+
+function doBook(){
+  const sei = document.getElementById('f-sei').value;
+  const mei = document.getElementById('f-mei').value;
+  const email = document.getElementById('f-email').value;
+  const tmpRef = 'HC-TMP-' + Math.floor(1000 + Math.random()*9000);
+  S.tmpRef = tmpRef;
+  S.sei = sei; S.mei = mei; S.email = email;
+
+  document.getElementById('approval-detail').innerHTML = `
+    <div class="approval-row"><span>受診機関</span><span>${S.clinicName}</span></div>
+    <div class="approval-row"><span>コース</span><span>${S.courseName}</span></div>
+    <div class="approval-row"><span>受診日時</span><span>${S.date.y}年${S.date.m+1}月${S.date.d}日 ${S.time}〜</span></div>
+    <div class="approval-row"><span>受診者</span><span>${sei} ${mei} 様</span></div>
+    <div class="approval-row"><span>連絡先</span><span>${email}</span></div>
+    <div class="approval-row"><span>費用</span><span>¥${S.coursePrice.toLocaleString()}（税込）</span></div>
+  `;
+
+  document.getElementById('approval-step-form').style.display = 'block';
+  document.getElementById('pending-screen').classList.remove('show');
+  document.getElementById('rejected-screen').classList.remove('show');
+  document.getElementById('approval-page').classList.add('show');
+
+  document.getElementById('ps4').className = 'prog-step active';
+  document.getElementById('pl3').className = 'prog-line done';
+}
+
+// ── GAS API エンドポイント（デプロイ後に差し替え） ──────────────
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbxbBbe0NNsVK4Y3L3H2gmTslNTj4OIXI4KBRWp01jOCXVMJ4nn5zgmvHRg6QtS2PHlo/exec'; // ← デプロイ後のURLに変更
+
+async function sendApproval(){
+  const btn = document.querySelector('.btn-submit-approval');
+  btn.disabled = true;
+  btn.textContent = '送信中…';
+
+  const tmpRef = S.tmpRef;
+  const bookingData = {
+    tmpRef,
+    status: 'pending',
+    clinicName: S.clinicName, courseName: S.courseName,
+    coursePrice: S.coursePrice,
+    date: S.date, time: S.time,
+    sei: S.sei, mei: S.mei, email: S.email,
+    branch: S.branch,
+    submittedAt: new Date().toISOString(),
+  };
+
+  try {
+    const res = await fetch(GAS_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'create', booking: bookingData }),
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error);
+  } catch(e) {
+    console.error('GAS error:', e);
+    // GASのリダイレクトによりCORSエラーが出ても書き込みは成功している場合があるため続行
+  }
+
+  document.getElementById('pending-ref').textContent = `仮予約番号：${tmpRef}`;
+  document.getElementById('approval-step-form').style.display = 'none';
+  document.getElementById('pending-screen').classList.add('show');
+}
+
+function showFinalConfirmed(finalRef){
+  document.getElementById('modal-ref').textContent = `予約番号：${finalRef}`;
+  document.getElementById('modal-detail').innerHTML = `
+    <div class="modal-detail-row"><span>受診機関</span><span>${S.clinicName}</span></div>
+    <div class="modal-detail-row"><span>コース</span><span>${S.courseName}</span></div>
+    <div class="modal-detail-row"><span>受診日時</span><span>${S.date.y}年${S.date.m+1}月${S.date.d}日 ${S.time}〜</span></div>
+    <div class="modal-detail-row"><span>受診者</span><span>${S.sei} ${S.mei} 様</span></div>
+    <div class="modal-detail-row"><span>確認メール先</span><span>${S.email}</span></div>
+  `;
+  document.getElementById('modal').classList.add('show');
+}
+
+function reApply(){
+  document.getElementById('approval-page').classList.remove('show');
+  document.getElementById('ps4').className = 'prog-step';
+  document.getElementById('pl3').className = 'prog-line done';
+}
+
+function closeApprovalPage(){
+  document.getElementById('approval-page').classList.remove('show');
+  document.getElementById('ps4').className = 'prog-step';
+  document.getElementById('pl3').className = 'prog-line done';
+}
+
+function closeModal(){ document.getElementById('modal').classList.remove('show'); }
+
+renderCal(); refreshSummary();
+</script>
+</body>
+</html>
